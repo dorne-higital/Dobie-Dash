@@ -720,6 +720,8 @@ var worlds_default = {
     hurtSeconds: 0.5,
     returnSeconds: 1,
     leaveSeconds: 1.4,
+    _afterWinSeconds: "Empty track after a knock-out, counted from when the dog lands (Dan's playtest: obstacles came too soon).",
+    afterWinSeconds: 1.8,
     frontFromRight: 150,
     stompBounce: -640,
     beatBonus: 250,
@@ -2295,7 +2297,7 @@ var Run = class {
       const land = this.stepsToLand();
       const v = this.scrollSpeed;
       this.spawner.holdUntil(
-        this.dist + this.cfg.view.dogX + (land * this.dt + 0.6) * v + 60,
+        this.dist + this.cfg.view.dogX + (land * this.dt + F.afterWinSeconds) * v + 60,
         this.step + land
       );
     } else {
@@ -2592,6 +2594,10 @@ var supabase_default = {
   publishableKey: "sb_publishable_TpzmmsqC0UtbZY44e3BA3w_l-PufKMl",
   tiers: ["Puppy", "Good Boy", "Top Dog", "Alpha", "Legend"],
   leagueMoves: 5,
+  leagueOpen: {
+    _: 'Until this many players have a checked score on the boards, the League tab shows a "coming soon" card instead of a near-empty table. Scores and leagues are still saved as normal. Remote Config: overrides \u2192 leagueMinPlayers.',
+    minPlayers: 20
+  },
   dailyAttempts: {
     free: 1,
     ads: 3
