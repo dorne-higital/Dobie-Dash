@@ -36,7 +36,7 @@ both. For the Pup Pass parts, first set Remote Config `overrides` →
 
 - [ ] No "Frame-time overlay" option. Help and support and Privacy policy open in Safari
       (once the pages are on the website).
-- [ ] The version at the bottom says 1.0.1.
+- [ ] The version at the bottom says 1.0.2.
 
 ## Release build hygiene
 

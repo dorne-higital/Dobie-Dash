@@ -7,6 +7,7 @@ import { item } from '~/logic/items'
 import { Capacitor } from '@capacitor/core'
 import site from '~/content/site.json'
 import { product, type ProductGrants } from '~/logic/store'
+import { glance } from '~/services/native/appglance'
 
 const player = usePlayerStore()
 const { price, busy, message, loadPrices, buy, restore } = usePurchases()
@@ -34,6 +35,7 @@ onMounted(() => {
   // Which screen opened the Store: the page we came from (e.g. "/" from the coin pills).
   const back = useRouter().options.history.state.back
   analytics.track('store_view', { from: typeof back === 'string' ? back : 'direct' })
+  glance('paywall.viewed', { from: typeof back === 'string' ? back : 'direct' })
 })
 
 const owned = (id: string) => player.purchases.delivered.includes(id)

@@ -1,4 +1,5 @@
 import UIKit
+import AppGlance
 import Capacitor
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
@@ -15,6 +16,15 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
+    }
+
+    // AppGlance sessions ("active right now", retention): the app is one scene.
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        AppGlance.setActive(true)
+    }
+
+    func sceneWillResignActive(_ scene: UIScene) {
+        AppGlance.setActive(false)
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {

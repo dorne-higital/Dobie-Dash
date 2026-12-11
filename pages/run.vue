@@ -15,6 +15,7 @@ import type { RunSummary } from '~/game/run'
 import type { RunRecord } from '~/game/replay'
 import { POWER_KINDS, type PowerKind } from '~/game/config'
 import { runCause } from '~/logic/events'
+import { glance } from '~/services/native/appglance'
 import { activeEvent, EVENTS, isOn, nextReward, recordPresents } from '~/logic/calendar'
 
 definePageMeta({ layout: 'run' })
@@ -192,6 +193,7 @@ function start() {
   // Only the first run from ?tutorial is a tutorial; "Play again" is a normal run.
   engine?.setTutorial(false)
   analytics.track('run_start', { run: runNumber(), world: startWorld ?? 0 })
+  if (counts) glance('run.started', { mode: boardKind() })
 }
 
 function pause() {
@@ -249,7 +251,7 @@ function declineContinue() {
 function goHome() {
   // Quitting from the pause sheet ends the run without a results card: count it.
   const s = phase.value === 'paused' ? pauseInfo.value.summary : null
-  if (s && counts)
+  if (s && counts) {
     analytics.track('run_end', {
       score: s.score,
       world: s.world,
@@ -257,6 +259,8 @@ function goHome() {
       seconds: Math.round(s.seconds),
       continues: s.continues,
     })
+    glance('run.finished', { mode: boardKind(), world: s.world + 1, cause: runCause(s, true) })
+  }
   if (tutorialStep) analytics.track('tutorial_step', { step: tutorialStep, skipped: true })
   router.push('/')
 }
@@ -350,7 +354,7 @@ onMounted(async () => {
     }
     result.value = r
     phase.value = 'results'
-    if (counts)
+    if (counts) {
       analytics.track('run_end', {
         score: r.score,
         world: r.world,
@@ -358,6 +362,13 @@ onMounted(async () => {
         seconds: Math.round(r.seconds),
         continues: r.continues,
       })
+      glance('run.finished', {
+        mode: boardKind(),
+        world: r.world + 1,
+        cause: runCause(r),
+        new_best: newBest.value,
+      })
+    }
     if (bot) botTimer = setTimeout(start, 1500)
   })
   engine.on('biscuit', (b) => (runBiscuits.value = b.count))

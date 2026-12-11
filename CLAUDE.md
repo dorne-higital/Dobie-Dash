@@ -132,6 +132,12 @@ No local Xcode: iOS builds run on Codemagic (`codemagic.yaml`, steps in `ios/REA
 - **Analytics**: every event and its properties are typed in `logic/events.ts`; `track()`
   accepts nothing else, so add a new event there first. Test-world (`?world=`) and bot runs
   aren't tracked. JS errors go to Crashlytics as non-fatal reports (`services.crash`).
+- **AppGlance** (live analytics, from 1.0.2), alongside Firebase and separate from it:
+  configured in `AppDelegate`, sessions from `SceneDelegate`, events via `glance()` in
+  `services/native/appglance.ts` (AppGlancePlugin.swift), called where the thing happens.
+  Events: `run.started`, `run.finished`, `paywall.viewed`, `purchase`. Fixed dot.names,
+  small non-personal metadata, counted runs only, no `identify`. Debug/Simulator builds send
+  nothing; check on TestFlight. A new event or metadata may need the privacy files updated.
 - **Remote Config**: one JSON parameter, `overrides`, applied at launch into the live
   /content objects by `logic/remote.ts`, which lists exactly what may change and checks
   it (all or nothing). Making something else tunable means adding it there with a check

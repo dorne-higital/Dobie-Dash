@@ -12,12 +12,12 @@ and `store/privacy-policy.md`.
 | Category → type                     | Who collects                                                      | Purposes                           | Linked to user? | Used for tracking? |
 | ----------------------------------- | ----------------------------------------------------------------- | ---------------------------------- | --------------- | ------------------ |
 | Contact Info → Email Address        | Supabase (Sign in with Apple, optional)                           | App Functionality                  | Yes             | No                 |
-| Identifiers → User ID               | Supabase player ID, RevenueCat app user ID                        | App Functionality                  | Yes             | No                 |
+| Identifiers → User ID               | Supabase player ID, RevenueCat app user ID, AppGlance install ID  | App Functionality, Analytics       | Yes             | No                 |
 | Identifiers → Device ID             | AdMob (advertising ID, only if allowed), Firebase app instance ID | Third-Party Advertising, Analytics | No              | **Yes**            |
-| Purchases → Purchase History        | RevenueCat                                                        | App Functionality                  | Yes             | No                 |
+| Purchases → Purchase History        | RevenueCat, AppGlance (which product, from which screen)          | App Functionality, Analytics       | Yes             | No                 |
 | Location → Coarse Location          | AdMob (from IP address)                                           | Third-Party Advertising            | No              | **Yes**            |
 | User Content → Gameplay Content     | Supabase (dog name and look, scores, run inputs)                  | App Functionality                  | Yes             | No                 |
-| Usage Data → Product Interaction    | Firebase Analytics, AdMob                                         | Analytics, Third-Party Advertising | No              | **Yes**            |
+| Usage Data → Product Interaction    | Firebase Analytics, AppGlance, AdMob                              | Analytics, Third-Party Advertising | No              | **Yes**            |
 | Usage Data → Advertising Data       | AdMob                                                             | Third-Party Advertising            | No              | **Yes**            |
 | Diagnostics → Crash Data            | Firebase Crashlytics                                              | App Functionality                  | No              | No                 |
 | Diagnostics → Performance Data      | Firebase (Crashlytics, Analytics)                                 | App Functionality, Analytics       | No              | No                 |
@@ -39,7 +39,11 @@ Content) and "Data Not Linked to You" (Diagnostics, Usage Data).
 
 - App: `ios/App/App/PrivacyInfo.xcprivacy` (added in M8, in the target's Resources).
 - SDKs bring their own through Swift Package Manager: Google Mobile Ads 13.11.0, Google UMP
-  3.1, Firebase 12.x, RevenueCat (purchases-hybrid-common 19.5.0), Capacitor 8.
+  3.1, Firebase 12.x, RevenueCat (purchases-hybrid-common 19.5.0), Capacitor 8, AppGlance 1.3.
+- AppGlance (from 1.0.2): an anonymous install ID, sessions, and four events (run started and
+  finished, Store opened, purchase). User ID and Purchase History are one row each in App
+  Store Connect and already "linked" (Supabase, RevenueCat), so AppGlance only adds the
+  Analytics purpose to them; it's never used for tracking and never calls `identify`.
 - To check a build: in Xcode, Product → Archive, then in the Organizer right-click the archive
   → Generate Privacy Report. On Codemagic, App Store Connect emails if any required manifest
   or reason is missing (ITMS-91053 and similar); none so far.

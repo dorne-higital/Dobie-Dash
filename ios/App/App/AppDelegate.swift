@@ -1,4 +1,5 @@
 import UIKit
+import AppGlance
 import Capacitor
 
 @UIApplicationMain
@@ -7,7 +8,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // AppGlance analytics (alongside Firebase). The write key is write-only and meant to
+        // ship in the app. Debug and Simulator builds send nothing; TestFlight and App Store do.
+        AppGlance.configure(apiKey: "glance_live_fb763f09ff474339839be0594d6d278f5b264482098547f2b574d4e233714e8e")
         return true
     }
 

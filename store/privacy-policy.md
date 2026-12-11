@@ -5,7 +5,7 @@ this file (the part below the line).
 
 ---
 
-**Last updated: 21 November 2026**
+**Last updated: 11 December 2026**
 
 Dobie Dash is a game made by Dan Horne ("I", "me"). This policy explains what the game
 collects, why, and what you can do about it. I've kept it short and plain.
@@ -44,7 +44,9 @@ to show and measure ads. See Google's policy: https://policies.google.com/techno
 
 **Analytics and crashes.** Google Firebase Analytics records game events such as a run
 finishing or a world reached, with an app-instance ID, and Firebase Crashlytics sends crash
-reports. These help me balance the game and fix bugs. They don't include your name.
+reports. AppGlance counts sessions and a few game events (a run starting or finishing, the
+Store opening, what was bought) under an anonymous install ID. These help me balance the
+game and fix bugs. They don't include your name.
 
 **Game Center.** Achievements go through Apple's Game Center under your Game Center account.
 

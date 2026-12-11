@@ -1,5 +1,6 @@
 import { deliver, product, reconcile, type ProductGrants } from '~/logic/store'
 import type { Product } from '~/services/types'
+import { glance } from '~/services/native/appglance'
 
 const prices = ref<Record<string, Product>>({})
 const busy = ref<string | null>(null)
@@ -36,6 +37,7 @@ export function usePurchases() {
         return null
       }
       analytics.track('purchase', { product: id, from })
+      glance('purchase', { product: id, from })
       return deliver(player, id) ?? {}
     } finally {
       busy.value = null
