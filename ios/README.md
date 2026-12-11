@@ -93,7 +93,9 @@ npm run cap:sync   # nuxt generate + copy into the iOS project (Codemagic runs t
    `store/support.md` at /dobie-dash/support (Settings in the app links to both).
 2. **Build:** `git push`, then start the `ios-release` workflow on Codemagic. Check the
    `dobiedash` group has the real `ADMOB_APP_ID`, `ADMOB_REWARDED_ID` and
-   `ADMOB_INTERSTITIAL_ID` (otherwise the log says "building with Google's test ads").
+   `ADMOB_INTERSTITIAL_ID`. The workflow's first step ("Real ads check") stops the build if any
+   is missing or is one of Google's test ids, so a test-ads build can't reach the App Store.
+   Only submit builds made by `ios-release`: TestFlight-workflow builds always have test ads.
 3. **In-app purchases:** add a review screenshot to each of the 24 (any Shop screenshot
    showing it works; one per product).
 4. **App Store Connect → iOS App 1.0:** paste `store/listing.md` (subtitle, promo text,
