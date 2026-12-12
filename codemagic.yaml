@@ -1,9 +1,12 @@
-# Codemagic builds the iOS app on their Macs and uploads it to TestFlight.
-# Same setup as Footballdle. Steps are in ios/README.md.
+# Codemagic builds the iOS app on their Macs and uploads it to App Store Connect (TestFlight
+# and the App Store use the same builds). Same setup as Footballdle. Steps are in ios/README.md.
+#
+# One workflow only, always with the real AdMob ids: every uploaded build can be picked for
+# the App Store, so none may carry Google's test ads (1.0.0–1.0.2 shipped with them from a
+# separate test-ads workflow). For test ads on your own phone, use `npm run phone`.
 workflows:
-  # Test builds: Google's test ads, so tapping ads on your own phone is safe.
-  ios-testflight: &ios
-    name: iOS → TestFlight (test ads)
+  ios-release:
+    name: iOS → App Store + TestFlight (real ads)
     max_build_duration: 45
     instance_type: mac_mini_m2
     integrations:
@@ -11,8 +14,11 @@ workflows:
       # Must match its name in Codemagic exactly, including the "Foodballdle" typo.
       app_store_connect: Foodballdle ASC
     environment:
-      # "firebase" holds FIREBASE_PLIST (GoogleService-Info.plist, base64), never committed.
+      # "dobiedash" holds the real AdMob ids (ADMOB_APP_ID, ADMOB_REWARDED_ID,
+      # ADMOB_INTERSTITIAL_ID), never in the repo. "firebase" holds FIREBASE_PLIST
+      # (GoogleService-Info.plist, base64), never committed.
       groups:
+        - dobiedash
         - firebase
       # Pinned by reference name (Codemagic → Settings → Code signing identities): the
       # profile regenerated with Sign in with Apple (M6). The older "dobie_dash_app_store"
@@ -22,8 +28,6 @@ workflows:
           - dobie_dash_app_store_siwa
         certificates:
           - footballdle-distribution
-      # Real AdMob ids live in Codemagic (app > Environment variables, group "dobiedash"),
-      # never in the repo. Only the release workflow below uses them.
       vars:
         XCODE_PROJECT: ios/App/App.xcodeproj
         XCODE_SCHEME: App
@@ -35,25 +39,22 @@ workflows:
       xcode: 26.5
     # No triggering block: builds are started by hand so free minutes aren't used on every push.
     scripts:
-      - name: Real ads check (App Store build only)
+      - name: Real ads check
         script: |
-          # REQUIRE_REAL_ADS is set only in ios-release: stop before building if the real
-          # AdMob ids are missing or are Google's test ids, so a test-ads build can't ship.
-          if [ "$REQUIRE_REAL_ADS" = "1" ]; then
-            for v in ADMOB_APP_ID ADMOB_REWARDED_ID ADMOB_INTERSTITIAL_ID; do
-              val="$(printenv "$v" || true)"
-              if [ -z "$val" ]; then
-                echo "Missing $v (Codemagic group 'dobiedash'). Refusing to build the App Store app with test ads."
-                exit 1
-              fi
-              case "$val" in
-                ca-app-pub-3940256099942544*)
-                  echo "$v is Google's test id. Refusing to build the App Store app with test ads."
-                  exit 1 ;;
-              esac
-            done
-            echo "Real AdMob ids present"
-          fi
+          # Stop before building if the real AdMob ids are missing or are Google's test ids.
+          for v in ADMOB_APP_ID ADMOB_REWARDED_ID ADMOB_INTERSTITIAL_ID; do
+            val="$(printenv "$v" || true)"
+            if [ -z "$val" ]; then
+              echo "Missing $v (Codemagic group 'dobiedash'). Refusing to build with test ads."
+              exit 1
+            fi
+            case "$val" in
+              ca-app-pub-3940256099942544*)
+                echo "$v is Google's test id. Refusing to build with test ads."
+                exit 1 ;;
+            esac
+          done
+          echo "Real AdMob ids present"
       - name: Install dependencies
         script: npm ci
       - name: Build web app and sync into iOS project
@@ -68,14 +69,10 @@ workflows:
           fi
           echo "$FIREBASE_PLIST" | base64 --decode > ios/App/App/GoogleService-Info.plist
           plutil -lint ios/App/App/GoogleService-Info.plist
-      - name: Real AdMob app id (when set)
+      - name: Real AdMob app id
         script: |
-          if [ -n "$ADMOB_APP_ID" ]; then
-            /usr/libexec/PlistBuddy -c "Set :GADApplicationIdentifier $ADMOB_APP_ID" ios/App/App/Info.plist
-            echo "Using the real AdMob app id"
-          else
-            echo "No ADMOB_APP_ID: building with Google's test ads"
-          fi
+          /usr/libexec/PlistBuddy -c "Set :GADApplicationIdentifier $ADMOB_APP_ID" ios/App/App/Info.plist
+          echo "Using the real AdMob app id"
       - name: Apply code signing profiles
         script: xcode-project use-profiles
       - name: Bump build number past the latest TestFlight build
@@ -93,29 +90,3 @@ workflows:
       app_store_connect:
         auth: integration
         submit_to_testflight: false
-
-  # The App Store build: same steps, real AdMob ids from the "dobiedash" group.
-  ios-release:
-    <<: *ios
-    name: iOS → App Store (real ads)
-    environment:
-      groups:
-        - dobiedash
-        - firebase
-      # Pinned by reference name (Codemagic → Settings → Code signing identities): the
-      # profile regenerated with Sign in with Apple (M6). The older "dobie_dash_app_store"
-      # copy lacks it and must not be picked.
-      ios_signing:
-        provisioning_profiles:
-          - dobie_dash_app_store_siwa
-        certificates:
-          - footballdle-distribution
-      vars:
-        XCODE_PROJECT: ios/App/App.xcodeproj
-        XCODE_SCHEME: App
-        APP_STORE_APPLE_ID: 6836275397
-        REVENUECAT_APPLE_KEY: appl_bNBgRvCTrCViRnSJbYzYvyZWTVB
-        # Fails the build unless the real AdMob ids are in the "dobiedash" group.
-        REQUIRE_REAL_ADS: '1'
-      node: 24
-      xcode: 26.5

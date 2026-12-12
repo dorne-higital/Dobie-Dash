@@ -43,10 +43,12 @@ npm run cap:sync   # nuxt generate + copy into the iOS project (Codemagic runs t
 
 ## M4 setup (done 2026-11-18, except where noted)
 
-- **Two Codemagic workflows.** "iOS → TestFlight (test ads)" uses Google's test ads, so tapping
-  ads on your own phone is safe. "iOS → App Store (real ads)" reads the real AdMob ids from the
-  Codemagic app's environment group `dobiedash` (ADMOB_APP_ID, ADMOB_REWARDED_ID,
-  ADMOB_INTERSTITIAL_ID). Real ids are never in the repo.
+- **One Codemagic workflow** (`ios-release`, "iOS → App Store + TestFlight (real ads)"). It
+  reads the real AdMob ids from the Codemagic app's environment group `dobiedash`
+  (ADMOB_APP_ID, ADMOB_REWARDED_ID, ADMOB_INTERSTITIAL_ID) and its first step stops the build
+  if any is missing or is a Google test id. Real ids are never in the repo. There used to be a
+  separate test-ads workflow; its builds were picked for 1.0.0–1.0.2, which shipped with test
+  ads, so it's gone. Test ads on your own phone: `npm run phone`. Don't tap your own real ads.
 - **In-app purchases:** all 20 in `content/store.json` exist in App Store Connect with price,
   availability and display name. Still to add: a review screenshot for each (M6).
 - **RevenueCat:** project "Dobie Dash", App Store app using Footballdle's In-App Purchase key.
@@ -91,11 +93,9 @@ npm run cap:sync   # nuxt generate + copy into the iOS project (Codemagic runs t
 
 1. **Website:** publish `store/privacy-policy.md` at danhorne.co.uk/dobie-dash/privacy and
    `store/support.md` at /dobie-dash/support (Settings in the app links to both).
-2. **Build:** `git push`, then start the `ios-release` workflow on Codemagic. Check the
-   `dobiedash` group has the real `ADMOB_APP_ID`, `ADMOB_REWARDED_ID` and
-   `ADMOB_INTERSTITIAL_ID`. The workflow's first step ("Real ads check") stops the build if any
-   is missing or is one of Google's test ids, so a test-ads build can't reach the App Store.
-   Only submit builds made by `ios-release`: TestFlight-workflow builds always have test ads.
+2. **Build:** `git push`, then start the `ios-release` workflow on Codemagic (the only one).
+   Its first step ("Real ads check") stops the build if the `dobiedash` group's AdMob ids are
+   missing or are Google's test ids; the log says "Real AdMob ids present" when they're fine.
 3. **In-app purchases:** add a review screenshot to each of the 24 (any Shop screenshot
    showing it works; one per product).
 4. **App Store Connect → iOS App 1.0:** paste `store/listing.md` (subtitle, promo text,

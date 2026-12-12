@@ -34,8 +34,8 @@ useful things to tell me:
 - Missions, the Wardrobe, the Worlds map: anything confusing?
 - Hold to jump higher, Larger text and Reduce motion are in Settings. Do they help?
 
-Purchases in TestFlight are free (sandbox), so try the Store, Restore purchases and the
-"Keep running?" ad as much as you like. Ads are Google's test ads.
+Purchases in TestFlight are free (sandbox), so try the Store and Restore purchases as much
+as you like. Ads are real ads: watching them is fine, but please don't tap through them.
 
 To send feedback: take a screenshot in the game and share it to TestFlight, or use
 Settings → Send feedback.
