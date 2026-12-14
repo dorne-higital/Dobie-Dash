@@ -9,12 +9,23 @@ import { BREED_PRICING } from '~/logic/items'
 import { dobie, type DogSave } from '~/logic/save'
 import { ownsBreed } from '~/logic/shop'
 import { breedProduct } from '~/logic/store'
+import { nameProblem, randomDogName } from '~/logic/names'
 
-const props = withDefaults(defineProps<{ cta?: string }>(), { cta: 'Save' })
+/** skippable: the first-run screen offers "Skip for now" (a free Dobie with the name shown). */
+const props = withDefaults(defineProps<{ cta?: string; skippable?: boolean }>(), {
+  cta: 'Save',
+  skippable: false,
+})
 const emit = defineEmits<{ saved: [dog: DogSave] }>()
 
 const player = usePlayerStore()
-const draft = reactive<DogSave>({ ...(player.dog ?? dobie()) })
+// New players start with a random ready-made name instead of everyone being "Dobie".
+const draft = reactive<DogSave>({
+  ...(player.dog ?? { ...dobie(), name: randomDogName(Math.random) }),
+})
+function anotherName() {
+  draft.name = randomDogName(Math.random, draft.name)
+}
 const breeds = Object.entries(BREEDS)
 
 const worn = useLook()
@@ -73,6 +84,14 @@ function save() {
   player.setDog(dog)
   emit('saved', dog)
 }
+
+/** Skip for now: a free Dobie with the name shown (or a random one), changeable later. */
+function skip() {
+  const name = draft.name.trim().slice(0, 16)
+  const dog = { ...dobie(), name: name && !nameProblem(name) ? name : randomDogName(Math.random) }
+  player.setDog(dog)
+  emit('saved', dog)
+}
 </script>
 
 <template>
@@ -92,6 +111,7 @@ function save() {
           placeholder="Your dog's name"
           autocomplete="off"
         />
+        <button type="button" class="reroll" @click="anotherName">Another name</button>
       </label>
 
       <section>
@@ -188,11 +208,13 @@ function save() {
       <template v-if="owned">
         <UiButton big :disabled="!nameOk" @click="save">{{ props.cta }}</UiButton>
         <p v-if="!nameOk" class="hint">Give your dog a name</p>
+        <UiButton v-if="props.skippable" variant="secondary" @click="skip">Skip for now</UiButton>
       </template>
       <template v-else>
         <UiButton big :disabled="!canAfford" @click="unlock">
           Unlock for <UiIcon name="bone" /> {{ BREED_PRICING.bones }}
         </UiButton>
+        <UiButton v-if="props.skippable" variant="secondary" @click="skip">Skip for now</UiButton>
         <div class="money">
           <UiButton variant="secondary" :disabled="!!purchases.busy.value" @click="buyBreedMoney">
             {{ purchases.price(breedProduct(draft.breed)) }}
@@ -273,6 +295,15 @@ function save() {
 .name input:focus {
   outline: none;
   border-color: var(--pink);
+}
+.reroll {
+  align-self: flex-start;
+  border: none;
+  background: none;
+  padding: 2px 0;
+  font: 900 13px var(--body);
+  color: var(--pink);
+  text-decoration: underline;
 }
 h3 {
   margin: 0 0 8px;

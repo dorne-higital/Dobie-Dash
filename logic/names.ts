@@ -5,6 +5,7 @@
  * Anything that slips through can be reported ("Report name").
  */
 import names from '../content/names.json'
+import dogNames from '../content/dog-names.json'
 
 const LEET: Record<string, string> = {
   '0': 'o',
@@ -49,4 +50,13 @@ export const NAME_PROBLEM_TEXT: Record<NameProblem, string> = {
   long: `Names can be up to ${names.maxLength} characters.`,
   chars: 'Letters, numbers and spaces only.',
   word: "That name isn't allowed. Try another.",
+}
+
+/** Ready-made names (content/dog-names.json) for new players, who can change it any time. */
+export const DOG_NAMES: readonly string[] = dogNames.suggestions
+
+/** A random ready-made name, never `not` (so "another one" always changes it). */
+export function randomDogName(rand: () => number, not?: string): string {
+  const pool = DOG_NAMES.filter((n) => n !== not)
+  return pool[Math.floor(rand() * pool.length)] ?? DOG_NAMES[0]!
 }

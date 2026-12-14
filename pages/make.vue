@@ -12,8 +12,11 @@ function done() {
 <template>
   <section class="make">
     <h1>Make your dog</h1>
-    <p class="sub">Make one like yours at home. You can change it any time in the Wardrobe.</p>
-    <DogMaker cta="Let's go!" @saved="done" />
+    <p class="sub">
+      Make one like yours at home. We picked a name to start. Change anything now, or any time in
+      the Wardrobe.
+    </p>
+    <DogMaker cta="Let's go!" skippable @saved="done" />
   </section>
 </template>
 
