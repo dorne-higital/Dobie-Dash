@@ -33,7 +33,8 @@ export const OBSTACLE_TYPES = [
   'clump',
 ] as const
 export type ObstacleType = (typeof OBSTACLE_TYPES)[number]
-export type PatternType = 'single' | 'pair' | 'triple' | 'flier'
+/** `leap`: ground obstacles spread too wide for one jump, placed only when they need the double. */
+export type PatternType = 'single' | 'pair' | 'triple' | 'flier' | 'leap'
 export type ThemeKind = 'park' | 'city' | 'beach' | 'night' | 'snow' | 'site' | 'haunted' | 'moon'
 export const POWER_KINDS = ['zoomies', 'magnet', 'shield', 'frisbee', 'sniff'] as const
 export type PowerKind = (typeof POWER_KINDS)[number]
@@ -161,6 +162,8 @@ export interface PlatformsDef {
   height: number
   /** Clear running (seconds) before a ledge starts. */
   leadIn: number
+  /** Some ledges are higher: too high for one jump, so you double jump up. Optional too. */
+  high?: { chance: number; height: number } | null
 }
 
 export type BossKind =
@@ -191,6 +194,8 @@ export interface BossFightDef {
 export interface FightConfig {
   /** The fight starts this many points before the score target. */
   window: number
+  /** No new rooftops this many points before a fight starts: the dog fights on the ground. */
+  noLedgesBefore: number
   /** Stomps to knock a boss out. */
   hits: number
   enterSeconds: number
@@ -231,8 +236,10 @@ export interface WorldDef {
   obstacles: Partial<Record<ObstacleType, number>>
   patterns: Partial<Record<PatternType, number>>
   twist: TwistDef | null
-  /** Ledges to run along (City Streets, Midnight Run). */
+  /** Ledges to run along (rooftops, scaffolds, crypts, moon bases). */
   platforms?: PlatformsDef | null
+  /** Gaps inside a leap pattern here, if not spawner.leap.gap (Moon: floaty jumps need wider). */
+  leapGap?: [number, number] | null
   chase: ChaseDef
   /** Score target for the chase in the last world, if it has one (null otherwise). */
   gate: number | null
@@ -304,6 +311,12 @@ export interface SpawnerConfig {
   carryOver: number
   validatorStep: number
   biscuits: BiscuitSpawnConfig
+  /**
+   * Leap patterns: `count` ground obstacles with `gap` between them, kept only if clearing
+   * them needs the double jump (up to `tries` goes, else a normal triple). Biscuits go
+   * over the middle at `biscuitY`, double-jump height.
+   */
+  leap: { count: number; gap: [number, number]; tries: number; biscuitY: number }
 }
 
 export interface GameConfig {

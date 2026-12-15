@@ -96,6 +96,12 @@
       "highAfter": 150,
       "goldenArcChance": 0.08,
       "flierLineY": -26
+    },
+    "leap": {
+      "count": 3,
+      "gap": [60, 120],
+      "tries": 8,
+      "biscuitY": -215
     }
   },
   "meter": {
@@ -340,7 +346,8 @@
       },
       "patterns": {
         "single": 3,
-        "pair": 1
+        "pair": 1,
+        "leap": 0.3
       },
       "twist": null,
       "chase": {
@@ -369,7 +376,11 @@
         "every": [10, 16],
         "seconds": [2.5, 4],
         "height": 100,
-        "leadIn": 0.4
+        "leadIn": 0.4,
+        "high": {
+          "chance": 0.3,
+          "height": 195
+        }
       }
     },
     {
@@ -388,7 +399,8 @@
       "patterns": {
         "single": 3,
         "pair": 1.2,
-        "flier": 1
+        "flier": 1,
+        "leap": 0.5
       },
       "twist": {
         "kind": "waves",
@@ -440,7 +452,8 @@
         "single": 3,
         "pair": 1.5,
         "flier": 1,
-        "triple": 0.6
+        "triple": 0.6,
+        "leap": 0.6
       },
       "twist": {
         "kind": "lamps",
@@ -473,7 +486,11 @@
         "every": [8, 13],
         "seconds": [3, 4.5],
         "height": 100,
-        "leadIn": 0.4
+        "leadIn": 0.4,
+        "high": {
+          "chance": 0.35,
+          "height": 195
+        }
       }
     },
     {
@@ -492,7 +509,8 @@
         "single": 3,
         "pair": 1.5,
         "flier": 1,
-        "triple": 0.6
+        "triple": 0.6,
+        "leap": 0.6
       },
       "twist": {
         "kind": "ice",
@@ -542,7 +560,8 @@
         "single": 3,
         "pair": 1.5,
         "flier": 1,
-        "triple": 0.6
+        "triple": 0.6,
+        "leap": 0.7
       },
       "twist": {
         "kind": "belts",
@@ -571,11 +590,20 @@
         }
       },
       "gate": null,
-      "platforms": null,
+      "platforms": {
+        "every": [9, 14],
+        "seconds": [3, 4.5],
+        "height": 100,
+        "leadIn": 0.4,
+        "high": {
+          "chance": 0.35,
+          "height": 195
+        }
+      },
       "about": {
         "colour": "#f2a93b",
         "obstacles": "Cement mixers, swinging girders",
-        "twist": "Conveyor belts speed you up or slow you down",
+        "twist": "Conveyor belts speed you up or slow you down. Scaffolding to run along",
         "boss": "A wrecking ball"
       }
     },
@@ -596,7 +624,8 @@
         "single": 3,
         "pair": 1.5,
         "flier": 1,
-        "triple": 0.5
+        "triple": 0.5,
+        "leap": 0.7
       },
       "twist": {
         "kind": "ghosts",
@@ -620,11 +649,20 @@
         }
       },
       "gate": null,
-      "platforms": null,
+      "platforms": {
+        "every": [9, 14],
+        "seconds": [3, 4.5],
+        "height": 100,
+        "leadIn": 0.4,
+        "high": {
+          "chance": 0.35,
+          "height": 195
+        }
+      },
       "about": {
         "colour": "#7b5a9c",
         "obstacles": "Pumpkins, bats, ghosts",
-        "twist": "Ghosts fade in and out (solid when close)",
+        "twist": "Ghosts fade in and out (solid when close). Crypt roofs to run along",
         "boss": "The Ghost Hound"
       }
     },
@@ -643,7 +681,8 @@
       "patterns": {
         "single": 3,
         "pair": 1.5,
-        "triple": 0.6
+        "triple": 0.6,
+        "leap": 0.7
       },
       "twist": {
         "kind": "lowGravity",
@@ -671,13 +710,23 @@
       },
       "gate": null,
       "chaseEvery": 4000,
-      "platforms": null,
+      "platforms": {
+        "every": [9, 14],
+        "seconds": [3, 4.5],
+        "height": 110,
+        "leadIn": 0.4,
+        "high": {
+          "chance": 0.35,
+          "height": 245
+        }
+      },
       "about": {
         "colour": "#7d7f99",
         "obstacles": "Craters, alien cats",
-        "twist": "Low gravity: long floaty jumps",
+        "twist": "Low gravity: long floaty jumps. Moon bases to run along",
         "boss": "A UFO every 4,000 points"
-      }
+      },
+      "leapGap": [120, 190]
     }
   ],
   "comingSoon": [],
@@ -711,13 +760,14 @@
   },
   "fight": {
     "window": 900,
+    "noLedgesBefore": 300,
     "hits": 3,
-    "enterSeconds": 1.0,
+    "enterSeconds": 1,
     "warnSeconds": 0.8,
     "afterAttack": 0.5,
     "tiredSeconds": 2.6,
     "hurtSeconds": 0.5,
-    "returnSeconds": 1.0,
+    "returnSeconds": 1,
     "leaveSeconds": 1.4,
     "_afterWinSeconds": "Empty track after a knock-out, counted from when the dog lands (Dan's playtest: obstacles came too soon).",
     "afterWinSeconds": 1.8,

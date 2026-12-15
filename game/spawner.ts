@@ -285,6 +285,8 @@ export interface SpawnerState {
    * each checked like any pattern. Nothing else, so the fight is its own thing.
    */
   fight?: { attack: ObstacleType[] | null }
+  /** A boss fight is due soon: no new rooftops, so the dog is on the ground for it. */
+  noLedges?: boolean
   /** During a gate chase, the boss's minion joins the mix (parcels, crabs, foxes). */
   minion?: { type: ObstacleType; weight: number }
   /** First-run tutorial step: a scripted, gentler sequence. */
@@ -370,7 +372,9 @@ export class Spawner {
     }
 
     const tw = s.world.twist
-    if (!tut && tw?.kind === 'waves') {
+    // No wave, belt or ice under a ledge or in its landing zone: they wait until it's behind.
+    const ledgeBusy = !!this.ledge && this.nextAt < this.ledge.clearTo
+    if (!tut && !ledgeBusy && tw?.kind === 'waves') {
       if (this.waveWorld !== s.world.id) {
         this.waveWorld = s.world.id
         this.nextWave = s.time + this.rng.range(tw.every[0], tw.every[1])
@@ -380,7 +384,7 @@ export class Spawner {
       }
     }
 
-    if (!tut && tw?.kind === 'belts') {
+    if (!tut && !ledgeBusy && tw?.kind === 'belts') {
       if (this.waveWorld !== s.world.id) {
         this.waveWorld = s.world.id
         this.nextWave = s.time + this.rng.range(tw.every[0], tw.every[1])
@@ -390,7 +394,7 @@ export class Spawner {
       }
     }
 
-    if (!tut && tw?.kind === 'ice') {
+    if (!tut && !ledgeBusy && tw?.kind === 'ice') {
       if (this.iceWorld !== s.world.id) {
         this.iceWorld = s.world.id
         this.nextIce = s.time + this.rng.range(tw.every[0], tw.every[1])
@@ -406,9 +410,9 @@ export class Spawner {
     // Patches the dog has left behind no longer matter.
     while (this.icePatches.length && this.icePatches[0]!.wx1 < s.dist) this.icePatches.shift()
 
-    // No rooftops during a boss chase: it should stay busy, and the landing zone after a
-    // ledge would empty it.
-    const pf = s.minion ? null : s.world.platforms
+    // No rooftops during a boss chase (it should stay busy, and the landing zone after a
+    // ledge would empty it), nor just before a fight (the dog must be down to stomp).
+    const pf = s.minion || s.noLedges ? null : s.world.platforms
     if (!tut && pf) {
       if (this.ledgeWorld !== s.world.id) {
         this.ledgeWorld = s.world.id
@@ -428,9 +432,10 @@ export class Spawner {
     const ice = iceOpts(this.icePatches, s.dist)
     const physics = physicsFor(this.cfg, s.world)
     const nextPhysics = physicsFor(this.cfg, s.nextWorld)
-    const check = (pat: PatternObstacle[]) => {
+    /** `double`: only a plan that needs the double jump will do (leaps, the tutorial). */
+    const check = (pat: PatternObstacle[], double = false) => {
       const plan = findClearPlan(pat, this.cfg, { speed: s.speed, ready, physics, ...ice })
-      if (!plan) return null
+      if (!plan || (double && plan.double === null)) return null
       // Onto the moon (or off it): the pattern may be met with the next world's gravity.
       if (
         nextPhysics !== physics &&
@@ -465,20 +470,28 @@ export class Spawner {
     const L = this.ledge
     const nearLedge = !!L && base < L.clearTo && base + 400 > L.wx0
     if (nearLedge && kind === 'flier') kind = 'single'
-    let pattern: PatternObstacle[]
-    let plan: ClearPlan | null
-    if (tut === 'double') {
+    let pattern: PatternObstacle[] = []
+    let plan: ClearPlan | null = null
+    // findClearPlan tries one plain jump first, so a plan with a double means one jump can't.
+    if (kind === 'leap') {
+      for (let tries = 0; !plan && tries < sc.leap.tries; tries++) {
+        pattern = this.makePattern(kind, x0, s)
+        plan = check(pattern, true)
+      }
+      // None needed the double this time: an ordinary triple instead.
+      if (!plan) kind = 'triple'
+    }
+    if (!plan && tut === 'double') {
       // Tutorial step 2: only patterns that really need the double jump.
       kind = 'pair'
-      const needsDouble = (p: ClearPlan | null) => (p && p.double !== null ? p : null)
       pattern = this.makePattern(kind, x0, s)
-      plan = needsDouble(check(pattern))
+      plan = check(pattern, true)
       for (let tries = 0; !plan && tries < 24; tries++) {
         kind = tries % 2 ? 'triple' : 'pair'
         pattern = this.makePattern(kind, x0, s)
-        plan = needsDouble(check(pattern))
+        plan = check(pattern, true)
       }
-    } else {
+    } else if (!plan) {
       pattern = this.makePattern(kind, x0, s)
       plan = check(pattern)
       for (let tries = 0; !plan && tries < 3; tries++) {
@@ -560,13 +573,23 @@ export class Spawner {
         return [{ type: fliers[this.rng.int(fliers.length)] as ObstacleType, x: x0 }]
       kind = 'single'
     }
-    const n = kind === 'pair' ? 2 : kind === 'triple' ? 3 : 1
+    const leap = kind === 'leap'
+    const n = leap ? this.cfg.spawner.leap.count : kind === 'pair' ? 2 : kind === 'triple' ? 3 : 1
+    const gap = leap ? (s.world.leapGap ?? this.cfg.spawner.leap.gap) : this.cfg.spawner.pairGap
+    // A leap is made of this world's own ground obstacles, so it feels like the world.
+    let from = ground
+    if (leap) {
+      const own: Partial<Record<ObstacleType, number>> = {}
+      for (const [k, v] of Object.entries(s.world.obstacles) as [ObstacleType, number][])
+        if (!this.cfg.obstacles[k].fly) own[k] = v
+      if (Object.keys(own).length) from = own
+    }
     const out: PatternObstacle[] = []
     let x = x0
     for (let i = 0; i < n; i++) {
-      const type = this.rng.weighted(ground)
+      const type = this.rng.weighted(from)
       out.push({ type, x })
-      x += this.cfg.obstacles[type].w + this.rng.range(...this.cfg.spawner.pairGap)
+      x += this.cfg.obstacles[type].w + this.rng.range(gap[0], gap[1])
     }
     return out
   }
@@ -578,6 +601,18 @@ export class Spawner {
       // A low line under the bird: stay on the ground to eat it.
       for (let i = 0; i < 4; i++)
         out.push({ wx: start - 30 + i * b.spacing, y: b.flierLineY, gold: false })
+      return out
+    }
+    if (kind === 'leap') {
+      // A short high line over the middle: only a double jump gets near it.
+      const mid = (start + end) / 2
+      const golden = this.rng.chance(b.goldenArcChance * 2 * this.goldenScale)
+      for (let i = -1; i <= 1; i++)
+        out.push({
+          wx: mid + i * b.spacing,
+          y: this.cfg.spawner.leap.biscuitY,
+          gold: golden && i === 0,
+        })
       return out
     }
     if (!this.rng.chance(b.chance)) return out
@@ -611,20 +646,23 @@ export class Spawner {
   private makeLedge(pf: PlatformsDef, s: SpawnerState): SpawnBatch {
     const wx0 = this.nextAt + pf.leadIn * s.speed
     const wx1 = wx0 + this.rng.range(pf.seconds[0], pf.seconds[1]) * s.speed
+    // A high one needs a double jump to get up, and more often has a golden biscuit on top.
+    const high = !!pf.high && this.rng.chance(pf.high.chance)
+    const h = high ? pf.high!.height : pf.height
     const hb = this.cfg.dog.hitbox
     // A fast conveyor belt could carry the dog off the ledge quicker.
     const tw = s.world.twist
     const zone = tw?.kind === 'belts' ? tw.fast : 1
     const fastest = Math.max(s.speed, s.nextSpeed ?? 0) * zone + this.maxExtraSpeed()
-    const air = maxAirTime(pf.height, physicsFor(this.cfg, s.world), 1 / this.cfg.loop.hz)
+    const air = maxAirTime(h, physicsFor(this.cfg, s.world), 1 / this.cfg.loop.hz)
     const clearTo = wx1 + (hb.x1 - hb.x0) + fastest * (air + LEDGE_LANDING_SECONDS)
     this.ledge = { wx0, wx1, clearTo }
     const b = this.cfg.spawner.biscuits
     const biscuits: SpawnedBiscuit[] = []
     const mid = (wx0 + wx1) / 2
-    const golden = this.rng.chance(b.goldenArcChance * 2 * this.goldenScale)
+    const golden = this.rng.chance(b.goldenArcChance * (high ? 4 : 2) * this.goldenScale)
     for (let x = wx0 + 50; x < wx1 - 30; x += b.spacing * 1.5)
-      biscuits.push({ wx: x, y: -pf.height + b.lowY, gold: false })
+      biscuits.push({ wx: x, y: -h + b.lowY, gold: false })
     if (golden && biscuits.length) {
       let k = 0
       for (let i = 1; i < biscuits.length; i++)
@@ -636,7 +674,7 @@ export class Spawner {
       biscuits,
       plan: null,
       pattern: 'ledge',
-      ledge: { wx0, wx1, h: pf.height, theme: s.world.theme },
+      ledge: { wx0, wx1, h, theme: s.world.theme },
     }
   }
 

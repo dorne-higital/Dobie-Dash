@@ -143,7 +143,8 @@ describe('spawner', () => {
     let gold = 0
     for (let seed = 1; seed <= 60; seed++)
       for (const { batch } of spawnFor(cfg, seed, 1, 120)) {
-        if (batch.biscuits.length !== cfg.spawner.biscuits.arcCount) continue
+        // Rooftops (more gold on the high ones) aren't arcs.
+        if (batch.ledge || batch.biscuits.length !== cfg.spawner.biscuits.arcCount) continue
         arcs++
         if (batch.biscuits.some((b) => b.gold)) gold++
       }
@@ -246,11 +247,14 @@ describe('rooftop ledges', () => {
     return cfg
   }
 
-  it('only City Streets and Midnight Run have them, and they sit above every ground obstacle', () => {
+  it('five worlds have them, and they sit above every ground obstacle', () => {
     const cfg = loadGameConfig()
     expect(cfg.worlds.filter((w) => w.platforms).map((w) => w.id)).toEqual([
       'city-streets',
       'midnight-run',
+      'building-site',
+      'haunted-hollow',
+      'moon-walkies',
     ])
     const tallest = Math.max(
       ...Object.values(cfg.obstacles)
@@ -262,10 +266,35 @@ describe('rooftop ledges', () => {
         // A dog standing on top clears the tallest ground obstacle...
         expect(w.platforms.height + cfg.dog.hitbox.y1).toBeGreaterThan(tallest)
         // ...and one plain jump from the ground gets you up there.
-        expect(apex(-cfg.physics.jumpVelocity, cfg.physics.gravity)).toBeGreaterThan(
-          w.platforms.height + 10,
-        )
+        const p = physicsFor(cfg, w)
+        expect(apex(-p.jumpVelocity, p.gravity), w.name).toBeGreaterThan(w.platforms.height + 10)
       }
+  })
+
+  it('a high ledge is out of reach of one jump, even held, and in reach of a double jump', () => {
+    const cfg = loadGameConfig()
+    /** Highest the feet get: one tap (held or not), double jump at the top if `dbl`. */
+    const top = (p: GameConfig['physics'], hold: boolean, dbl: boolean) => {
+      const d = newDog()
+      let y = 0
+      let doubled = false
+      stepDog(d, p, 1 / 60, true, { holding: hold })
+      for (let k = 0; k < 600 && !d.grounded; k++) {
+        const press = dbl && !doubled && d.vy >= 0
+        if (press) doubled = true
+        stepDog(d, p, 1 / 60, press, { holding: hold })
+        y = Math.min(y, d.y)
+      }
+      return -y
+    }
+    const highs = cfg.worlds.filter((w) => w.platforms?.high)
+    expect(highs.length).toBe(5)
+    for (const w of highs) {
+      const p = physicsFor(cfg, w)
+      const h = w.platforms!.high!.height
+      expect(top(p, true, false), w.name).toBeLessThan(h - 10)
+      expect(top(p, false, true), w.name).toBeGreaterThan(h + 20)
+    }
   })
 
   it('a dog lands on a ledge from above, passes up through it from below, and drops off its end', () => {
@@ -310,14 +339,26 @@ describe('rooftop ledges', () => {
       for (let seed = 1; seed <= 6; seed++) {
         const run = new Run(cfg, seed, W, { autoplay: true, startWorld })
         let onTop = 0
+        let climbing = false
         for (let i = 0; i < 120 * 60 && run.state === 'running'; i++) {
           const x = run.dist + cfg.view.dogX
           const over = run.ledges.some((l) => x > l.wx0 + 20 && x < l.wx1 - 150)
           const clearAhead = !run.obstacles.some((o) => {
             const sx = o.wx - run.dist
-            return !o.dead && sx > cfg.view.dogX - 40 && sx < cfg.view.dogX + 160
+            // Far enough ahead that a fast fox can't arrive mid-climb and need the double.
+            return !o.dead && sx > cfg.view.dogX - 40 && sx < cfg.view.dogX + 320
           })
-          if (over && run.dog.grounded && run.dog.y === 0 && clearAhead) run.press()
+          if (run.dog.grounded) climbing = false
+          if (over && run.dog.grounded && run.dog.y === 0 && clearAhead) {
+            run.press()
+            climbing = true
+          }
+          // A high ledge: double jump at the top of its own climb (not a planned jump).
+          const high = run.ledges.some((l) => x > l.wx0 && x < l.wx1 && l.h > 150)
+          if (climbing && high && !run.dog.grounded && run.dog.jumps === 1 && run.dog.vy >= 0) {
+            run.press()
+            climbing = false
+          }
           run.update()
           if (run.dog.grounded && run.dog.y < 0) onTop++
         }
@@ -329,6 +370,90 @@ describe('rooftop ledges', () => {
         expect(onTop).toBeGreaterThan(60 * 8) // less up top now: no rooftops during a boss fight
       }
   }, 60_000)
+})
+
+describe('leaps (need the double jump)', () => {
+  it("every leap needs the double jump, is made of the world's own obstacles, and has high biscuits", () => {
+    const cfg = noPowers()
+    for (const [i, w] of cfg.worlds.entries()) {
+      if (!w.patterns.leap) continue
+      const leaps = [1, 2, 3]
+        .flatMap((seed) => spawnFor(cfg, seed, i, 240))
+        .filter((b) => b.batch.pattern === 'leap')
+      expect(leaps.length, w.name).toBeGreaterThan(5)
+      for (const { batch } of leaps) {
+        expect(batch.plan?.double, w.name).not.toBeNull()
+        expect(batch.obstacles.length).toBe(cfg.spawner.leap.count)
+        for (const o of batch.obstacles) expect(Object.keys(w.obstacles), w.name).toContain(o.type)
+        for (const b of batch.biscuits) expect(b.y).toBe(cfg.spawner.leap.biscuitY)
+      }
+    }
+  }, 60_000)
+
+  it('Bark Park has none: the first world stays simple', () => {
+    expect(loadGameConfig().worlds[0]!.patterns.leap).toBeUndefined()
+  })
+
+  it('a bot survives leap-heavy worlds', () => {
+    const cfg = noPowers()
+    for (const w of cfg.worlds) if (w.patterns.leap) w.patterns.leap = 4
+    for (const startWorld of [1, 3, 5, 7])
+      for (let seed = 1; seed <= 3; seed++) {
+        const run = new Run(cfg, seed, W, { autoplay: true, startWorld })
+        for (let i = 0; i < 90 * 60 && run.state === 'running'; i++) run.update()
+        expect({ startWorld, seed, state: run.state }).toEqual({
+          startWorld,
+          seed,
+          state: 'running',
+        })
+      }
+  }, 120_000)
+})
+
+describe('ledges with twists and bosses', () => {
+  function busy() {
+    const cfg = noPowers()
+    for (const w of cfg.worlds) if (w.platforms) w.platforms.every = [1, 2]
+    return cfg
+  }
+
+  it('no conveyor belt starts under a ledge or in its landing zone', () => {
+    const cfg = busy()
+    const site = cfg.worlds.findIndex((w) => w.twist?.kind === 'belts')
+    for (let seed = 1; seed <= 4; seed++) {
+      const batches = spawnFor(cfg, seed, site, 180)
+      const ledges = batches.flatMap((b) => (b.batch.ledge ? [b.batch.ledge] : []))
+      const belts = batches.flatMap((b) => (b.batch.wave ? [b.batch.wave] : []))
+      expect(ledges.length).toBeGreaterThan(5)
+      expect(belts.length).toBeGreaterThan(3)
+      for (const l of ledges)
+        for (const b of belts) expect(b.wx1 < l.wx0 || b.wx0 > l.wx1 + 300).toBe(true)
+    }
+  })
+
+  it('a boss fight never starts with a ledge overhead', () => {
+    const cfg = busy()
+    for (const [wi, w] of cfg.worlds.entries()) {
+      if (!w.platforms) continue
+      for (let seed = 1; seed <= 3; seed++) {
+        const run = new Run(cfg, seed, W, { autoplay: true, startWorld: wi })
+        let checked = false
+        for (let i = 0; i < 300 * 60 && run.state === 'running' && !checked; i++) {
+          run.update()
+          for (const e of run.events.splice(0))
+            if (e.type === 'fight' && e.data.step === 'start') {
+              const x = run.dist + cfg.view.dogX
+              expect(
+                run.ledges.some((l) => l.wx1 > x - 40),
+                `${w.name} ${seed}`,
+              ).toBe(false)
+              checked = true
+            }
+        }
+        expect(checked, `${w.name} ${seed}`).toBe(true)
+      }
+    }
+  }, 120_000)
 })
 
 describe('hold to jump higher and ledges', () => {

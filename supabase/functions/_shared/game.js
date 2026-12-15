@@ -97,6 +97,12 @@ var worlds_default = {
       highAfter: 150,
       goldenArcChance: 0.08,
       flierLineY: -26
+    },
+    leap: {
+      count: 3,
+      gap: [60, 120],
+      tries: 8,
+      biscuitY: -215
     }
   },
   meter: {
@@ -341,7 +347,8 @@ var worlds_default = {
       },
       patterns: {
         single: 3,
-        pair: 1
+        pair: 1,
+        leap: 0.3
       },
       twist: null,
       chase: {
@@ -370,7 +377,11 @@ var worlds_default = {
         every: [10, 16],
         seconds: [2.5, 4],
         height: 100,
-        leadIn: 0.4
+        leadIn: 0.4,
+        high: {
+          chance: 0.3,
+          height: 195
+        }
       }
     },
     {
@@ -389,7 +400,8 @@ var worlds_default = {
       patterns: {
         single: 3,
         pair: 1.2,
-        flier: 1
+        flier: 1,
+        leap: 0.5
       },
       twist: {
         kind: "waves",
@@ -441,7 +453,8 @@ var worlds_default = {
         single: 3,
         pair: 1.5,
         flier: 1,
-        triple: 0.6
+        triple: 0.6,
+        leap: 0.6
       },
       twist: {
         kind: "lamps",
@@ -474,7 +487,11 @@ var worlds_default = {
         every: [8, 13],
         seconds: [3, 4.5],
         height: 100,
-        leadIn: 0.4
+        leadIn: 0.4,
+        high: {
+          chance: 0.35,
+          height: 195
+        }
       }
     },
     {
@@ -493,7 +510,8 @@ var worlds_default = {
         single: 3,
         pair: 1.5,
         flier: 1,
-        triple: 0.6
+        triple: 0.6,
+        leap: 0.6
       },
       twist: {
         kind: "ice",
@@ -543,7 +561,8 @@ var worlds_default = {
         single: 3,
         pair: 1.5,
         flier: 1,
-        triple: 0.6
+        triple: 0.6,
+        leap: 0.7
       },
       twist: {
         kind: "belts",
@@ -572,11 +591,20 @@ var worlds_default = {
         }
       },
       gate: null,
-      platforms: null,
+      platforms: {
+        every: [9, 14],
+        seconds: [3, 4.5],
+        height: 100,
+        leadIn: 0.4,
+        high: {
+          chance: 0.35,
+          height: 195
+        }
+      },
       about: {
         colour: "#f2a93b",
         obstacles: "Cement mixers, swinging girders",
-        twist: "Conveyor belts speed you up or slow you down",
+        twist: "Conveyor belts speed you up or slow you down. Scaffolding to run along",
         boss: "A wrecking ball"
       }
     },
@@ -597,7 +625,8 @@ var worlds_default = {
         single: 3,
         pair: 1.5,
         flier: 1,
-        triple: 0.5
+        triple: 0.5,
+        leap: 0.7
       },
       twist: {
         kind: "ghosts",
@@ -621,11 +650,20 @@ var worlds_default = {
         }
       },
       gate: null,
-      platforms: null,
+      platforms: {
+        every: [9, 14],
+        seconds: [3, 4.5],
+        height: 100,
+        leadIn: 0.4,
+        high: {
+          chance: 0.35,
+          height: 195
+        }
+      },
       about: {
         colour: "#7b5a9c",
         obstacles: "Pumpkins, bats, ghosts",
-        twist: "Ghosts fade in and out (solid when close)",
+        twist: "Ghosts fade in and out (solid when close). Crypt roofs to run along",
         boss: "The Ghost Hound"
       }
     },
@@ -644,7 +682,8 @@ var worlds_default = {
       patterns: {
         single: 3,
         pair: 1.5,
-        triple: 0.6
+        triple: 0.6,
+        leap: 0.7
       },
       twist: {
         kind: "lowGravity",
@@ -672,13 +711,23 @@ var worlds_default = {
       },
       gate: null,
       chaseEvery: 4e3,
-      platforms: null,
+      platforms: {
+        every: [9, 14],
+        seconds: [3, 4.5],
+        height: 110,
+        leadIn: 0.4,
+        high: {
+          chance: 0.35,
+          height: 245
+        }
+      },
       about: {
         colour: "#7d7f99",
         obstacles: "Craters, alien cats",
-        twist: "Low gravity: long floaty jumps",
+        twist: "Low gravity: long floaty jumps. Moon bases to run along",
         boss: "A UFO every 4,000 points"
-      }
+      },
+      leapGap: [120, 190]
     }
   ],
   comingSoon: [],
@@ -712,6 +761,7 @@ var worlds_default = {
   },
   fight: {
     window: 900,
+    noLedgesBefore: 300,
     hits: 3,
     enterSeconds: 1,
     warnSeconds: 0.8,
@@ -1219,7 +1269,8 @@ var Spawner = class {
       return { obstacles: [], biscuits: biscuits2, plan: null, pattern: "breather" };
     }
     const tw = s.world.twist;
-    if (!tut && tw?.kind === "waves") {
+    const ledgeBusy = !!this.ledge && this.nextAt < this.ledge.clearTo;
+    if (!tut && !ledgeBusy && tw?.kind === "waves") {
       if (this.waveWorld !== s.world.id) {
         this.waveWorld = s.world.id;
         this.nextWave = s.time + this.rng.range(tw.every[0], tw.every[1]);
@@ -1228,7 +1279,7 @@ var Spawner = class {
         return this.makeWave(tw, s);
       }
     }
-    if (!tut && tw?.kind === "belts") {
+    if (!tut && !ledgeBusy && tw?.kind === "belts") {
       if (this.waveWorld !== s.world.id) {
         this.waveWorld = s.world.id;
         this.nextWave = s.time + this.rng.range(tw.every[0], tw.every[1]);
@@ -1237,7 +1288,7 @@ var Spawner = class {
         return this.makeBelt(tw, s);
       }
     }
-    if (!tut && tw?.kind === "ice") {
+    if (!tut && !ledgeBusy && tw?.kind === "ice") {
       if (this.iceWorld !== s.world.id) {
         this.iceWorld = s.world.id;
         this.nextIce = s.time + this.rng.range(tw.every[0], tw.every[1]);
@@ -1251,7 +1302,7 @@ var Spawner = class {
       }
     }
     while (this.icePatches.length && this.icePatches[0].wx1 < s.dist) this.icePatches.shift();
-    const pf = s.minion ? null : s.world.platforms;
+    const pf = s.minion || s.noLedges ? null : s.world.platforms;
     if (!tut && pf) {
       if (this.ledgeWorld !== s.world.id) {
         this.ledgeWorld = s.world.id;
@@ -1268,9 +1319,9 @@ var Spawner = class {
     const ice = iceOpts(this.icePatches, s.dist);
     const physics = physicsFor(this.cfg, s.world);
     const nextPhysics = physicsFor(this.cfg, s.nextWorld);
-    const check = (pat) => {
+    const check = (pat, double = false) => {
       const plan2 = findClearPlan(pat, this.cfg, { speed: s.speed, ready, physics, ...ice });
-      if (!plan2) return null;
+      if (!plan2 || double && plan2.double === null) return null;
       if (nextPhysics !== physics && !findClearPlan(pat, this.cfg, {
         speed: s.nextSpeed ?? s.speed,
         ready: 0,
@@ -1288,19 +1339,25 @@ var Spawner = class {
     const L = this.ledge;
     const nearLedge = !!L && base < L.clearTo && base + 400 > L.wx0;
     if (nearLedge && kind === "flier") kind = "single";
-    let pattern;
-    let plan;
-    if (tut === "double") {
+    let pattern = [];
+    let plan = null;
+    if (kind === "leap") {
+      for (let tries = 0; !plan && tries < sc.leap.tries; tries++) {
+        pattern = this.makePattern(kind, x0, s);
+        plan = check(pattern, true);
+      }
+      if (!plan) kind = "triple";
+    }
+    if (!plan && tut === "double") {
       kind = "pair";
-      const needsDouble = (p) => p && p.double !== null ? p : null;
       pattern = this.makePattern(kind, x0, s);
-      plan = needsDouble(check(pattern));
+      plan = check(pattern, true);
       for (let tries = 0; !plan && tries < 24; tries++) {
         kind = tries % 2 ? "triple" : "pair";
         pattern = this.makePattern(kind, x0, s);
-        plan = needsDouble(check(pattern));
+        plan = check(pattern, true);
       }
-    } else {
+    } else if (!plan) {
       pattern = this.makePattern(kind, x0, s);
       plan = check(pattern);
       for (let tries = 0; !plan && tries < 3; tries++) {
@@ -1373,13 +1430,22 @@ var Spawner = class {
         return [{ type: fliers[this.rng.int(fliers.length)], x: x0 }];
       kind = "single";
     }
-    const n = kind === "pair" ? 2 : kind === "triple" ? 3 : 1;
+    const leap = kind === "leap";
+    const n = leap ? this.cfg.spawner.leap.count : kind === "pair" ? 2 : kind === "triple" ? 3 : 1;
+    const gap = leap ? s.world.leapGap ?? this.cfg.spawner.leap.gap : this.cfg.spawner.pairGap;
+    let from = ground;
+    if (leap) {
+      const own = {};
+      for (const [k, v] of Object.entries(s.world.obstacles))
+        if (!this.cfg.obstacles[k].fly) own[k] = v;
+      if (Object.keys(own).length) from = own;
+    }
     const out = [];
     let x = x0;
     for (let i = 0; i < n; i++) {
-      const type = this.rng.weighted(ground);
+      const type = this.rng.weighted(from);
       out.push({ type, x });
-      x += this.cfg.obstacles[type].w + this.rng.range(...this.cfg.spawner.pairGap);
+      x += this.cfg.obstacles[type].w + this.rng.range(gap[0], gap[1]);
     }
     return out;
   }
@@ -1389,6 +1455,17 @@ var Spawner = class {
     if (kind === "flier") {
       for (let i = 0; i < 4; i++)
         out.push({ wx: start - 30 + i * b.spacing, y: b.flierLineY, gold: false });
+      return out;
+    }
+    if (kind === "leap") {
+      const mid = (start + end) / 2;
+      const golden = this.rng.chance(b.goldenArcChance * 2 * this.goldenScale);
+      for (let i = -1; i <= 1; i++)
+        out.push({
+          wx: mid + i * b.spacing,
+          y: this.cfg.spawner.leap.biscuitY,
+          gold: golden && i === 0
+        });
       return out;
     }
     if (!this.rng.chance(b.chance)) return out;
@@ -1421,19 +1498,21 @@ var Spawner = class {
   makeLedge(pf, s) {
     const wx0 = this.nextAt + pf.leadIn * s.speed;
     const wx1 = wx0 + this.rng.range(pf.seconds[0], pf.seconds[1]) * s.speed;
+    const high = !!pf.high && this.rng.chance(pf.high.chance);
+    const h = high ? pf.high.height : pf.height;
     const hb = this.cfg.dog.hitbox;
     const tw = s.world.twist;
     const zone = tw?.kind === "belts" ? tw.fast : 1;
     const fastest = Math.max(s.speed, s.nextSpeed ?? 0) * zone + this.maxExtraSpeed();
-    const air = maxAirTime(pf.height, physicsFor(this.cfg, s.world), 1 / this.cfg.loop.hz);
+    const air = maxAirTime(h, physicsFor(this.cfg, s.world), 1 / this.cfg.loop.hz);
     const clearTo = wx1 + (hb.x1 - hb.x0) + fastest * (air + LEDGE_LANDING_SECONDS);
     this.ledge = { wx0, wx1, clearTo };
     const b = this.cfg.spawner.biscuits;
     const biscuits = [];
     const mid = (wx0 + wx1) / 2;
-    const golden = this.rng.chance(b.goldenArcChance * 2 * this.goldenScale);
+    const golden = this.rng.chance(b.goldenArcChance * (high ? 4 : 2) * this.goldenScale);
     for (let x = wx0 + 50; x < wx1 - 30; x += b.spacing * 1.5)
-      biscuits.push({ wx: x, y: -pf.height + b.lowY, gold: false });
+      biscuits.push({ wx: x, y: -h + b.lowY, gold: false });
     if (golden && biscuits.length) {
       let k = 0;
       for (let i = 1; i < biscuits.length; i++)
@@ -1445,7 +1524,7 @@ var Spawner = class {
       biscuits,
       plan: null,
       pattern: "ledge",
-      ledge: { wx0, wx1, h: pf.height, theme: s.world.theme }
+      ledge: { wx0, wx1, h, theme: s.world.theme }
     };
   }
   maxExtraSpeed() {
@@ -1841,6 +1920,7 @@ var Run = class {
       clear: this.landingClear(),
       tutorial: this.tutorialActive ? this.tutorial.step : null,
       fight: this.fightOn() ? { attack: this.fightAttack } : void 0,
+      noLedges: this.fightSoon(),
       minion: this.chase && !this.fight && this.world.chase.minion ? { type: this.world.chase.minion, weight: this.world.chase.minionWeight } : void 0
     });
     if (batch) {
@@ -2171,6 +2251,13 @@ var Run = class {
     this.escapes++;
     this.escaped.push(c.boss);
     this.emit("chase", { active: false, boss: c.boss, name: c.name, escaped: true });
+  }
+  /** A boss fight starts within `fight.noLedgesBefore` points: no new rooftops. */
+  fightSoon() {
+    if (!this.world.chase.fight) return false;
+    const target = gateTarget(this.worldIndex, this.worlds, this.score);
+    const F = this.cfg.fight;
+    return target !== null && target > this.lastChased && this.score >= target - F.window - F.noLedgesBefore;
   }
   /** The fight is running (not knocked out or leaving): only its attacks spawn. */
   fightOn() {
@@ -2554,6 +2641,112 @@ var names_default = {
   ]
 };
 
+// content/dog-names.json
+var dog_names_default = {
+  suggestions: [
+    "Biscuit",
+    "Pickle",
+    "Waffles",
+    "Noodle",
+    "Pudding",
+    "Crumpet",
+    "Muffin",
+    "Nugget",
+    "Peanut",
+    "Pretzel",
+    "Toffee",
+    "Fudge",
+    "Bramble",
+    "Hazel",
+    "Maple",
+    "Willow",
+    "Clover",
+    "Pepper",
+    "Ginger",
+    "Nutmeg",
+    "Bean",
+    "Sprout",
+    "Bonnie",
+    "Archie",
+    "Alfie",
+    "Teddy",
+    "Monty",
+    "Bertie",
+    "Rosie",
+    "Poppy",
+    "Daisy",
+    "Millie",
+    "Luna",
+    "Bella",
+    "Milo",
+    "Ollie",
+    "Buster",
+    "Rocket",
+    "Comet",
+    "Ziggy",
+    "Scout",
+    "Ranger",
+    "Bandit",
+    "Blitz",
+    "Dash",
+    "Turbo",
+    "Zoom",
+    "Bolt",
+    "Flash",
+    "Sprinkles",
+    "Bubbles",
+    "Bingo",
+    "Bobby",
+    "Barney",
+    "Bruno",
+    "Duke",
+    "Duchess",
+    "Lady",
+    "Prince",
+    "Princess",
+    "Captain",
+    "Major",
+    "Sergeant Paws",
+    "Sir Wags",
+    "Lord Woof",
+    "Professor",
+    "Doodle",
+    "Scamp",
+    "Rascal",
+    "Patch",
+    "Domino",
+    "Shadow",
+    "Smudge",
+    "Socks",
+    "Boots",
+    "Mittens",
+    "Wellie",
+    "Pixel",
+    "Mochi",
+    "Sushi",
+    "Taco",
+    "Nacho",
+    "Churro",
+    "Kiwi",
+    "Mango",
+    "Coco",
+    "Honey",
+    "Sugar",
+    "Marmite",
+    "Hobnob",
+    "Custard",
+    "Jelly",
+    "Sausage",
+    "Bisto",
+    "Wiggles",
+    "Zippy",
+    "Bounce",
+    "Jinx",
+    "Echo",
+    "Odie"
+  ]
+};
+
 // logic/names.ts
 var LEET = {
   "0": "o",
@@ -2587,6 +2780,7 @@ var NAME_PROBLEM_TEXT = {
   chars: "Letters, numbers and spaces only.",
   word: "That name isn't allowed. Try another."
 };
+var DOG_NAMES = dog_names_default.suggestions;
 
 // content/supabase.json
 var supabase_default = {

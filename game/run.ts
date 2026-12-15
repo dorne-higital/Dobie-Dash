@@ -508,6 +508,7 @@ export class Run {
       clear: this.landingClear(),
       tutorial: this.tutorialActive ? (this.tutorial!.step as TutorialStep) : null,
       fight: this.fightOn() ? { attack: this.fightAttack } : undefined,
+      noLedges: this.fightSoon(),
       minion:
         this.chase && !this.fight && this.world.chase.minion
           ? { type: this.world.chase.minion, weight: this.world.chase.minionWeight }
@@ -873,6 +874,18 @@ export class Run {
     this.escapes++
     this.escaped.push(c.boss)
     this.emit('chase', { active: false, boss: c.boss, name: c.name, escaped: true })
+  }
+
+  /** A boss fight starts within `fight.noLedgesBefore` points: no new rooftops. */
+  private fightSoon() {
+    if (!this.world.chase.fight) return false
+    const target = gateTarget(this.worldIndex, this.worlds, this.score)
+    const F = this.cfg.fight
+    return (
+      target !== null &&
+      target > this.lastChased &&
+      this.score >= target - F.window - F.noLedgesBefore
+    )
   }
 
   /** The fight is running (not knocked out or leaving): only its attacks spawn. */

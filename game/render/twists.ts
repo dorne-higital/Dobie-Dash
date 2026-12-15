@@ -154,6 +154,10 @@ const LEDGE_LOOK: Record<string, { body: string; window: string; slab: string }>
   // Warm brick, so it stands out from the purple skyline behind it.
   city: { body: '#e08f6e', window: '#fff1c9', slab: '#8a3f4f' },
   night: { body: '#5a4a8c', window: '#ffd23f', slab: '#2a1f55' },
+  // Scaffold boards, crypt stone and a moon base: same building, each world's colours.
+  site: { body: '#f2a541', window: '#6b4a2b', slab: '#3d5a80' },
+  haunted: { body: '#4b5d4a', window: '#b8f28c', slab: '#2b2238' },
+  moon: { body: '#c9cde0', window: '#7fd8ff', slab: '#5b5f8a' },
 }
 const PLUM = '#2a1530'
 
